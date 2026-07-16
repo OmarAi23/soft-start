@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мягкий старт</title>
+<style>
+  :root{
+    --bg:#f6f3ee;
+    --surface:#ffffff;
+    --surface-alt:#fbf8f3;
+    --border:#e6ddcf;
+    --text:#3a3630;
+    --muted:#8b8378;
+    --accent:#7c9885;
+    --accent-dark:#5f7d6a;
+    --accent-soft:#e7efe9;
+    --warn:#c98a4b;
+    --warn-soft:#f5e9da;
+    --danger:#b76a5c;
+    --danger-soft:#f3e2dd;
+    --paused:#a98b5e;
+    --paused-soft:#f1e7d6;
+    --shadow: 0 1px 2px rgba(58,54,48,0.06), 0 4px 14px rgba(58,54,48,0.05);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    line-height:1.45;
+    padding:28px 16px 90px;
+  }
+  .app{max-width:960px;margin:0 auto;}
+  header{text-align:center;margin-bottom:24px;}
+  h1{font-size:24px;font-weight:600;margin:0 0 6px;}
+  .subtitle{color:var(--muted);font-size:14px;margin:0;}
+
+  section{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:18px 20px;
+    margin-bottom:18px;
+  }
+
+  /* checkin */
+  .checkin-label{font-size:14px;color:var(--muted);margin-bottom:10px;}
+  .energy-buttons{display:flex;gap:10px;flex-wrap:wrap;}
+  .energy-btn{
+    flex:1 1 140px;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1px solid var(--border);
+    background:var(--surface-alt);
+    color:var(--text);
+    font-size:14px;
+    cursor:pointer;
+    transition:background .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  .energy-btn:hover{transform:translateY(-1px);}
+  .energy-btn.active{
+    background:var(--accent-soft);
+    border-color:var(--accent);
+    color:var(--accent-dark);
+    font-weight:600;
+  }
+  .energy-hint{margin-top:10px;font-size:13px;color:var(--muted);}
+
+  /* add task form */
+  #taskForm{display:flex;flex-direction:column;gap:12px;}
+  #taskTitle{
+    padding:11px 14px;font-size:15px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface-alt);color:var(--text);
+  }
+  #taskTitle:focus, input:focus, textarea:focus{outline:2px solid var(--accent-soft);outline-offset:1px;border-color:var(--accent);}
+  .flags{display:flex;gap:18px;font-size:14px;flex-wrap:wrap;}
+  .flags label{display:flex;align-items:center;gap:6px;cursor:pointer;}
+  .extra-fields{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);}
+  .extra-fields label{display:flex;flex-direction:column;gap:5px;}
+  .extra-fields input{
+    padding:8px 10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface-alt);color:var(--text);font-size:14px;
+  }
+  #taskForm button[type=submit]{
+    align-self:flex-start;
+    padding:10px 18px;border-radius:10px;border:none;
+    background:var(--accent);color:#fff;font-size:14px;font-weight:600;
+    cursor:pointer;transition:background .15s ease;
+  }
+  #taskForm button[type=submit]:hover{background:var(--accent-dark);}
+
+  /* matrix */
+  .matrix{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:none;border:none;box-shadow:none;padding:0;}
+  @media (max-width:640px){.matrix{grid-template-columns:1fr;}}
+  .quadrant{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px;
+  }
+  .quadrant h2{font-size:14px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;}
+  .quadrant .qcount{color:var(--muted);font-weight:400;font-size:13px;}
+  .quadrant-empty{color:var(--muted);font-size:13px;padding:10px 2px;}
+  .task-list{display:flex;flex-direction:column;gap:10px;margin-top:10px;}
+
+  .task-card{
+    border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface-alt);
+  }
+  .task-card.is-paused{border-color:var(--paused);}
+  .task-title{font-size:14.5px;font-weight:600;margin-bottom:6px;word-break:break-word;}
+  .task-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+  .badge{
+    display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;
+    background:var(--border);color:var(--muted);
+  }
+  .badge.duration{background:var(--surface);}
+  .badge.deadline.soon{background:var(--warn-soft);color:var(--warn);}
+  .badge.deadline.overdue{background:var(--danger-soft);color:var(--danger);}
+  .badge.deadline.normal{background:var(--surface);color:var(--muted);}
+  .badge.paused{background:var(--paused-soft);color:var(--paused);max-width:100%;white-space:normal;}
+
+  .task-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .task-actions button{
+    font-size:12.5px;padding:6px 11px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text);cursor:pointer;
+  }
+  .task-actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .task-actions button.primary:hover{background:var(--accent-dark);}
+  .task-actions button:hover{background:var(--surface-alt);}
+
+  .task-history{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);}
+  .history-entry{font-size:12.5px;color:var(--muted);display:flex;gap:8px;padding:4px 0;}
+  .history-entry .htype{
+    flex-shrink:0;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--border);color:var(--text);
+  }
+  .history-entry .htype.pause{background:var(--paused-soft);color:var(--paused);}
+  .history-entry .htype.resume{background:var(--accent-soft);color:var(--accent-dark);}
+  .history-entry .htime{flex-shrink:0;color:var(--muted);}
+  .history-empty{font-size:12.5px;color:var(--muted);}
+  .note-form{display:flex;gap:6px;margin-top:8px;}
+  .note-form textarea{
+    flex:1;font-size:13px;padding:7px 9px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text);resize:vertical;min-height:36px;
+  }
+  .note-form button{font-size:12.5px;padding:0 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;}
+
+  /* done section */
+  #toggleDone{
+    width:100%;text-align:left;background:none;border:none;font-size:14px;font-weight:600;color:var(--text);
+    cursor:pointer;padding:0;
+  }
+  .done-list{margin-top:12px;display:flex;flex-direction:column;gap:8px;}
+  .done-item{
+    display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--muted);
+    padding:8px 10px;border-radius:8px;background:var(--surface-alt);border:1px solid var(--border);
+  }
+  .done-item .dt-title{color:var(--text);text-decoration:line-through;text-decoration-color:var(--muted);}
+
+  /* focus overlay */
+  .focus-overlay{
+    position:fixed;inset:0;background:rgba(58,54,48,0.35);
+    display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;
+  }
+  .focus-overlay[hidden]{display:none;}
+  .focus-panel{
+    position:relative;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);
+    padding:28px 26px 24px;max-width:380px;width:100%;text-align:center;
+  }
+  .focus-close{
+    position:absolute;top:12px;right:14px;background:none;border:none;font-size:20px;color:var(--muted);
+    cursor:pointer;line-height:1;
+  }
+  .focus-task-title{font-size:15px;font-weight:600;margin-bottom:2px;}
+  .focus-phase{font-size:13px;color:var(--muted);margin-bottom:16px;}
+  .focus-ring-wrap{
+    position:relative;width:200px;height:200px;margin:0 auto 14px;
+    animation:breathe 4.6s ease-in-out infinite;
+  }
+  @keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.035);}}
+  .focus-ring{width:200px;height:200px;transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:var(--border);stroke-width:10;}
+  .ring-progress{
+    fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;
+    transition:stroke-dashoffset 1s linear, stroke .3s ease;
+  }
+  .focus-ring-wrap.break .ring-progress{stroke:var(--warn);}
+  .focus-time{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;
+  }
+  .focus-hint{min-height:18px;font-size:13px;color:var(--accent-dark);margin-bottom:14px;}
+  .focus-controls{display:flex;gap:8px;justify-content:center;margin-bottom:16px;}
+  .focus-controls button{
+    font-size:13px;padding:8px 14px;border-radius:9px;border:1px solid var(--border);
+    background:var(--surface-alt);color:var(--text);cursor:pointer;
+  }
+  .focus-controls button:hover{background:var(--accent-soft);}
+  .focus-block{border-top:1px dashed var(--border);padding-top:14px;}
+  #focusBlockBtn{
+    background:none;border:1px solid var(--paused);color:var(--paused);font-size:12.5px;
+    padding:7px 12px;border-radius:9px;cursor:pointer;
+  }
+  .focus-block-form{margin-top:10px;display:flex;flex-direction:column;gap:8px;}
+  .focus-block-form[hidden]{display:none;}
+  .focus-block-form textarea{
+    font-size:13px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface-alt);color:var(--text);resize:vertical;min-height:50px;
+  }
+  .focus-block-actions{display:flex;gap:8px;justify-content:flex-end;}
+  .focus-block-actions button{font-size:12.5px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;}
+  .focus-block-actions button.confirm{background:var(--paused);border-color:var(--paused);color:#fff;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Мягкий старт</h1>
+    <p class="subtitle">Маленькие шаги — это тоже шаги. Начнём в своём темпе.</p>
+  </header>
+
+  <section class="checkin" id="checkin">
+    <div class="checkin-label">Сколько сил сегодня?</div>
+    <div class="energy-buttons" role="group" aria-label="Уровень энергии">
+      <button type="button" class="energy-btn" data-level="low">Мало сил</button>
+      <button type="button" class="energy-btn" data-level="normal">Обычно</button>
+      <button type="button" class="energy-btn" data-level="high">Много сил</button>
+    </div>
+    <div class="energy-hint" id="energyHint"></div>
+  </section>
+
+  <section class="add-task">
+    <form id="taskForm">
+      <input type="text" id="taskTitle" placeholder="Что нужно сделать?" required maxlength="200" />
+      <div class="flags">
+        <label><input type="checkbox" id="taskUrgent" /> Срочно</label>
+        <label><input type="checkbox" id="taskImportant" /> Важно</label>
+      </div>
+      <div class="extra-fields">
+        <label>Длительность, мин
+          <input type="number" id="taskDuration" min="10" max="60" step="5" value="25" />
+        </label>
+        <label>Дедлайн — дата
+          <input type="date" id="taskDeadlineDate" />
+        </label>
+        <label>Дедлайн — время
+          <input type="time" id="taskDeadlineTime" />
+        </label>
+      </div>
+      <button type="submit">Добавить задачу</button>
+    </form>
+  </section>
+
+  <div class="matrix" id="matrix"></div>
+
+  <section class="done-section">
+    <button type="button" id="toggleDone">Выполнено сегодня (<span id="doneCount">0</span>)</button>
+    <div class="done-list" id="doneList" hidden></div>
+  </section>
+</div>
+
+<div class="focus-overlay" id="focusOverlay" hidden>
+  <div class="focus-panel">
+    <button class="focus-close" id="focusClose" aria-label="Закрыть">×</button>
+    <div class="focus-task-title" id="focusTaskTitle"></div>
+    <div class="focus-phase" id="focusPhase"></div>
+    <div class="focus-ring-wrap" id="focusRingWrap">
+      <svg class="focus-ring" viewBox="0 0 200 200">
+        <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+        <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="90"></circle>
+      </svg>
+      <div class="focus-time" id="focusTime">25:00</div>
+    </div>
+    <div class="focus-hint" id="focusHint"></div>
+    <div class="focus-controls">
+      <button type="button" id="focusPauseResume">Пауза</button>
+      <button type="button" id="focusReset">Сбросить</button>
+      <button type="button" id="focusDone">Готово</button>
+    </div>
+    <div class="focus-block">
+      <button type="button" id="focusBlockBtn">Нужна информация — приостановить</button>
+      <div class="focus-block-form" id="focusBlockForm" hidden>
+        <textarea id="focusBlockNote" placeholder="Например: жду ответ от Марии по бюджету"></textarea>
+        <div class="focus-block-actions">
+          <button type="button" id="focusBlockCancel">Отмена</button>
+          <button type="button" class="confirm" id="focusBlockConfirm">Приостановить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- storage ---------- */
+  var TASKS_KEY = "soft-start:tasks";
+  var ENERGY_KEY = "soft-start:energy";
+
+  function loadTasks(){
+    try{
+      var raw = localStorage.getItem(TASKS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return []; }
+  }
+  function saveTasks(){
+    localStorage.setItem(TASKS_KEY, JSON.stringify(state.tasks));
+  }
+  function loadEnergy(){
+    try{
+      var raw = localStorage.getItem(ENERGY_KEY);
+      return raw && ENERGY_PRESETS[raw] ? raw : "normal";
+    }catch(e){ return "normal"; }
+  }
+  function saveEnergy(){
+    localStorage.setItem(ENERGY_KEY, state.energyLevel);
+  }
+
+  /* ---------- constants ---------- */
+  var ENERGY_PRESETS = {
+    low:    { label:"Мало сил", focus:15, brk:5 },
+    normal: { label:"Обычно",   focus:25, brk:5 },
+    high:   { label:"Много сил",focus:40, brk:10 }
+  };
+
+  var CATEGORIES = [
+    { key:"now",   label:"Сделать сейчас", urgent:true,  important:true  },
+    { key:"plan",  label:"Запланировать",  urgent:false, important:true  },
+    { key:"quick", label:"Сделать быстро", urgent:true,  important:false },
+    { key:"later", label:"Отложить",       urgent:false, important:false }
+  ];
+
+  var RU_MONTHS_SHORT = ["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"];
+
+  var EMPTY_HINTS = {
+    now:   "Пока пусто — и это хорошо.",
+    plan:  "Здесь появятся важные задачи без спешки.",
+    quick: "Здесь — короткие срочные дела.",
+    later: "Можно пока отложить. Ничего страшного."
+  };
+
+  /* ---------- state ---------- */
+  var state = {
+    tasks: loadTasks(),
+    energyLevel: loadEnergy(),
+    expandedHistory: new Set(),
+    notingFor: new Set()
+  };
+
+  var focusSession = null; // {taskId, phase, durationSec, remainingSec, running, endAt, intervalId}
+
+  /* ---------- helpers ---------- */
+  function pad(n){ return n < 10 ? "0"+n : ""+n; }
+  function genId(){
+    if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+  }
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function nowISO(){ return new Date().toISOString(); }
+
+  function ruDayWord(n){
+    var mod10 = n % 10, mod100 = n % 100;
+    if(mod10 === 1 && mod100 !== 11) return "день";
+    if(mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "дня";
+    return "дней";
+  }
+
+  function deadlineSortKey(task){
+    if(!task.deadlineDate) return Infinity;
+    var time = task.deadlineTime || "23:59";
+    return new Date(task.deadlineDate + "T" + time + ":00").getTime();
+  }
+
+  function deadlineInfo(task){
+    if(!task.deadlineDate) return null;
+    var d1 = new Date(todayISO() + "T00:00:00");
+    var d2 = new Date(task.deadlineDate + "T00:00:00");
+    var diffDays = Math.round((d2 - d1) / 86400000);
+    var timeStr = task.deadlineTime;
+
+    if(diffDays === 0){
+      return { text: timeStr ? ("Срок сегодня, в " + timeStr) : "Срок сегодня", tone:"soon" };
+    }
+    if(diffDays === 1){
+      return { text: timeStr ? ("Завтра, в " + timeStr) : "Завтра", tone:"soon" };
+    }
+    if(diffDays < 0){
+      var overdue = Math.abs(diffDays);
+      return { text: "Просрочено на " + overdue + " " + ruDayWord(overdue), tone:"overdue" };
+    }
+    if(diffDays <= 6){
+      return { text: "Осталось " + diffDays + " " + ruDayWord(diffDays), tone:"soon" };
+    }
+    return { text: "До " + d2.getDate() + " " + RU_MONTHS_SHORT[d2.getMonth()], tone:"normal" };
+  }
+
+  function categoryOf(task){
+    for(var i=0;i<CATEGORIES.length;i++){
+      var c = CATEGORIES[i];
+      if(c.urgent === task.urgent && c.important === task.important) return c.key;
+    }
+    return "later";
+  }
+
+  function formatHistoryTime(iso){
+    var d = new Date(iso);
+    return pad(d.getDate())+"."+pad(d.getMonth()+1)+", "+pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+
+  var HISTORY_TYPE_LABEL = { pause:"Пауза", resume:"Возобновление", note:"Заметка" };
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, function(ch){
+      return ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[ch];
+    });
+  }
+
+  /* ---------- rendering ---------- */
+  function render(){
+    renderEnergy();
+    renderMatrix();
+    renderDone();
+  }
+
+  function renderEnergy(){
+    var buttons = document.querySelectorAll(".energy-btn");
+    buttons.forEach(function(btn){
+      btn.classList.toggle("active", btn.dataset.level === state.energyLevel);
+    });
+    var p = ENERGY_PRESETS[state.energyLevel];
+    document.getElementById("energyHint").textContent =
+      "Фокус " + p.focus + " мин · перерыв " + p.brk + " мин. Можно поменять в любой момент.";
+  }
+
+  function renderMatrix(){
+    var matrix = document.getElementById("matrix");
+    matrix.innerHTML = "";
+    CATEGORIES.forEach(function(cat){
+      var tasks = state.tasks.filter(function(t){
+        return t.status !== "done" && categoryOf(t) === cat.key;
+      });
+      tasks.sort(function(a,b){
+        var ka = deadlineSortKey(a), kb = deadlineSortKey(b);
+        if(ka !== kb) return ka - kb;
+        return a.createdAt - b.createdAt;
+      });
+
+      var q = document.createElement("div");
+      q.className = "quadrant";
+      var html = "<h2>" + cat.label + " <span class=\"qcount\">" + tasks.length + "</span></h2>";
+      if(tasks.length === 0){
+        html += "<div class=\"quadrant-empty\">" + EMPTY_HINTS[cat.key] + "</div>";
+      } else {
+        html += "<div class=\"task-list\">" + tasks.map(renderTaskCard).join("") + "</div>";
+      }
+      q.innerHTML = html;
+      matrix.appendChild(q);
+    });
+  }
+
+  function renderTaskCard(task){
+    var badges = "";
+    var dl = deadlineInfo(task);
+    if(dl){
+      badges += "<span class=\"badge deadline " + dl.tone + "\">" + escapeHtml(dl.text) + "</span>";
+    }
+    badges += "<span class=\"badge duration\">~" + task.duration + " мин</span>";
+    if(task.status === "paused" && task.pauseNote){
+      badges += "<span class=\"badge paused\">На паузе: «" + escapeHtml(task.pauseNote) + "»</span>";
+    }
+
+    var actions = "";
+    if(task.status !== "done"){
+      actions += "<button type=\"button\" class=\"primary\" data-action=\"focus\" data-id=\"" + task.id + "\">"
+        + (task.status === "paused" ? "Возобновить" : "Фокус") + "</button>";
+      actions += "<button type=\"button\" data-action=\"done\" data-id=\"" + task.id + "\">Готово</button>";
+    }
+    var expanded = state.expandedHistory.has(task.id);
+    actions += "<button type=\"button\" data-action=\"toggle-history\" data-id=\"" + task.id + "\">"
+      + (expanded ? "Скрыть историю" : "История (" + task.history.length + ")") + "</button>";
+
+    var historyBlock = "";
+    if(expanded){
+      var entries = task.history.slice().sort(function(a,b){ return new Date(a.at) - new Date(b.at); });
+      var entriesHtml = entries.length
+        ? entries.map(function(e){
+            return "<div class=\"history-entry\">"
+              + "<span class=\"htype " + e.type + "\">" + HISTORY_TYPE_LABEL[e.type] + "</span>"
+              + "<span class=\"htime\">" + formatHistoryTime(e.at) + "</span>"
+              + "<span class=\"htext\">" + escapeHtml(e.text || "") + "</span>"
+              + "</div>";
+          }).join("")
+        : "<div class=\"history-empty\">Записей пока нет.</div>";
+
+      var noteFormHtml = state.notingFor.has(task.id)
+        ? "<div class=\"note-form\">"
+          + "<textarea data-note-input=\"" + task.id + "\" placeholder=\"Добавить заметку...\"></textarea>"
+          + "<button type=\"button\" data-action=\"save-note\" data-id=\"" + task.id + "\">Сохранить</button>"
+          + "</div>"
+        : "<button type=\"button\" data-action=\"open-note\" data-id=\"" + task.id + "\" style=\"margin-top:8px;font-size:12.5px;padding:6px 11px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;\">+ заметка</button>";
+
+      historyBlock = "<div class=\"task-history\">" + entriesHtml + noteFormHtml + "</div>";
+    }
+
+    return "<div class=\"task-card" + (task.status === "paused" ? " is-paused" : "") + "\" data-card=\"" + task.id + "\">"
+      + "<div class=\"task-title\">" + escapeHtml(task.title) + "</div>"
+      + "<div class=\"task-badges\">" + badges + "</div>"
+      + "<div class=\"task-actions\">" + actions + "</div>"
+      + historyBlock
+      + "</div>";
+  }
+
+  function renderDone(){
+    var today = todayISO();
+    var doneTasks = state.tasks.filter(function(t){
+      return t.status === "done" && t.doneAt && t.doneAt.slice(0,10) === today;
+    }).sort(function(a,b){ return new Date(b.doneAt) - new Date(a.doneAt); });
+
+    document.getElementById("doneCount").textContent = doneTasks.length;
+    var list = document.getElementById("doneList");
+    list.innerHTML = doneTasks.map(function(t){
+      var time = new Date(t.doneAt);
+      return "<div class=\"done-item\"><span class=\"dt-title\">" + escapeHtml(t.title) + "</span>"
+        + "<span>" + pad(time.getHours()) + ":" + pad(time.getMinutes()) + "</span></div>";
+    }).join("") || "<div class=\"history-empty\">Пока ничего не завершено.</div>";
+  }
+
+  /* ---------- task actions ---------- */
+  function addTask(data){
+    state.tasks.push({
+      id: genId(),
+      title: data.title,
+      urgent: data.urgent,
+      important: data.important,
+      duration: data.duration,
+      deadlineDate: data.deadlineDate || null,
+      deadlineTime: data.deadlineDate ? (data.deadlineTime || null) : null,
+      status: "active",
+      pauseNote: null,
+      history: [],
+      createdAt: Date.now(),
+      doneAt: null
+    });
+    saveTasks();
+    render();
+  }
+
+  function markDone(taskId){
+    var task = state.tasks.find(function(t){ return t.id === taskId; });
+    if(!task) return;
+    task.status = "done";
+    task.doneAt = nowISO();
+    saveTasks();
+    render();
+  }
+
+  function addHistoryEntry(task, type, text){
+    task.history.push({ type: type, text: text || "", at: nowISO() });
+  }
+
+  function toggleHistory(taskId){
+    if(state.expandedHistory.has(taskId)) state.expandedHistory.delete(taskId);
+    else state.expandedHistory.add(taskId);
+    render();
+  }
+
+  function openNoteForm(taskId){
+    state.notingFor.add(taskId);
+    render();
+  }
+
+  function saveNote(taskId, text){
+    var task = state.tasks.find(function(t){ return t.id === taskId; });
+    if(!task || !text.trim()) { state.notingFor.delete(taskId); render(); return; }
+    addHistoryEntry(task, "note", text.trim());
+    state.notingFor.delete(taskId);
+    saveTasks();
+    render();
+  }
+
+  /* ---------- focus session ---------- */
+  var focusEl = {
+    overlay: null, taskTitle: null, phase: null, ringWrap: null, ring: null,
+    time: null, hint: null, pauseResumeBtn: null, blockForm: null
+  };
+
+  function cacheFocusEls(){
+    focusEl.overlay = document.getElementById("focusOverlay");
+    focusEl.taskTitle = document.getElementById("focusTaskTitle");
+    focusEl.phase = document.getElementById("focusPhase");
+    focusEl.ringWrap = document.getElementById("focusRingWrap");
+    focusEl.ring = document.getElementById("ringProgress");
+    focusEl.time = document.getElementById("focusTime");
+    focusEl.hint = document.getElementById("focusHint");
+    focusEl.pauseResumeBtn = document.getElementById("focusPauseResume");
+    focusEl.blockForm = document.getElementById("focusBlockForm");
+  }
+
+  var RING_CIRCUMFERENCE = 2 * Math.PI * 90;
+
+  function startFocusSession(taskId){
+    var task = state.tasks.find(function(t){ return t.id === taskId; });
+    if(!task) return;
+
+    if(task.status === "paused"){
+      addHistoryEntry(task, "resume", "Возобновлено");
+      task.status = "active";
+      task.pauseNote = null;
+      saveTasks();
+    }
+
+    stopInterval();
+    var focusMin = ENERGY_PRESETS[state.energyLevel].focus;
+    focusSession = {
+      taskId: taskId,
+      phase: "focus",
+      durationSec: focusMin * 60,
+      remainingSec: focusMin * 60,
+      running: true,
+      endAt: Date.now() + focusMin * 60 * 1000
+    };
+
+    focusEl.overlay.hidden = false;
+    focusEl.blockForm.hidden = true;
+    focusEl.hint.textContent = "";
+    focusEl.pauseResumeBtn.textContent = "Пауза";
+    focusEl.taskTitle.textContent = task.title;
+    updateFocusUI();
+    startInterval();
+    render();
+  }
+
+  function startInterval(){
+    stopInterval();
+    focusSession.intervalId = setInterval(tick, 250);
+  }
+  function stopInterval(){
+    if(focusSession && focusSession.intervalId) clearInterval(focusSession.intervalId);
+  }
+
+  function tick(){
+    if(!focusSession || !focusSession.running) return;
+    var remaining = Math.round((focusSession.endAt - Date.now()) / 1000);
+    if(remaining <= 0){
+      handlePhaseEnd();
+      return;
+    }
+    focusSession.remainingSec = remaining;
+    updateFocusUI();
+  }
+
+  function handlePhaseEnd(){
+    var task = state.tasks.find(function(t){ return t.id === focusSession.taskId; });
+    var preset = ENERGY_PRESETS[state.energyLevel];
+
+    if(focusSession.phase === "focus"){
+      focusSession.phase = "break";
+      focusSession.durationSec = preset.brk * 60;
+      focusSession.remainingSec = preset.brk * 60;
+      focusSession.endAt = Date.now() + preset.brk * 60 * 1000;
+      focusEl.hint.textContent = "Отличная работа! Пора немного отдохнуть.";
+    } else {
+      focusSession.phase = "focus";
+      focusSession.durationSec = preset.focus * 60;
+      focusSession.remainingSec = preset.focus * 60;
+      focusSession.endAt = Date.now() + preset.focus * 60 * 1000;
+      focusEl.hint.textContent = "Перерыв закончен. Когда будете готовы — новый подход.";
+    }
+    updateFocusUI();
+  }
+
+  function updateFocusUI(){
+    if(!focusSession) return;
+    var task = state.tasks.find(function(t){ return t.id === focusSession.taskId; });
+    focusEl.taskTitle.textContent = task ? task.title : "";
+    focusEl.phase.textContent = focusSession.phase === "focus" ? "Фокус-сессия" : "Перерыв";
+    focusEl.ringWrap.classList.toggle("break", focusSession.phase === "break");
+
+    var m = Math.floor(focusSession.remainingSec / 60);
+    var s = focusSession.remainingSec % 60;
+    focusEl.time.textContent = pad(m) + ":" + pad(s);
+
+    var frac = focusSession.remainingSec / focusSession.durationSec;
+    var offset = RING_CIRCUMFERENCE * (1 - frac);
+    focusEl.ring.style.strokeDasharray = RING_CIRCUMFERENCE;
+    focusEl.ring.style.strokeDashoffset = offset;
+
+    focusEl.pauseResumeBtn.textContent = focusSession.running ? "Пауза" : "Продолжить";
+  }
+
+  function toggleFocusPauseResume(){
+    if(!focusSession) return;
+    if(focusSession.running){
+      focusSession.remainingSec = Math.max(0, Math.round((focusSession.endAt - Date.now()) / 1000));
+      focusSession.running = false;
+      stopInterval();
+    } else {
+      focusSession.endAt = Date.now() + focusSession.remainingSec * 1000;
+      focusSession.running = true;
+      startInterval();
+    }
+    updateFocusUI();
+  }
+
+  function resetFocusPhase(){
+    if(!focusSession) return;
+    focusSession.remainingSec = focusSession.durationSec;
+    focusSession.endAt = Date.now() + focusSession.durationSec * 1000;
+    if(!focusSession.running){
+      focusSession.running = true;
+      startInterval();
+    }
+    focusEl.hint.textContent = "";
+    updateFocusUI();
+  }
+
+  function finishFocusSessionAsDone(){
+    if(!focusSession) return;
+    var taskId = focusSession.taskId;
+    closeFocusOverlay();
+    markDone(taskId);
+  }
+
+  function closeFocusOverlay(){
+    stopInterval();
+    focusSession = null;
+    focusEl.overlay.hidden = true;
+  }
+
+  function blockCurrentTask(noteText){
+    if(!focusSession) return;
+    var task = state.tasks.find(function(t){ return t.id === focusSession.taskId; });
+    if(!task) return;
+    var text = noteText.trim();
+    if(!text) return;
+    task.status = "paused";
+    task.pauseNote = text;
+    addHistoryEntry(task, "pause", text);
+    saveTasks();
+    closeFocusOverlay();
+    render();
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("DOMContentLoaded", function(){
+    cacheFocusEls();
+    render();
+
+    document.querySelectorAll(".energy-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.energyLevel = btn.dataset.level;
+        saveEnergy();
+        renderEnergy();
+      });
+    });
+
+    document.getElementById("taskForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      var title = document.getElementById("taskTitle").value.trim();
+      if(!title) return;
+      var duration = parseInt(document.getElementById("taskDuration").value, 10);
+      if(isNaN(duration)) duration = 25;
+      duration = Math.min(60, Math.max(10, duration));
+
+      addTask({
+        title: title,
+        urgent: document.getElementById("taskUrgent").checked,
+        important: document.getElementById("taskImportant").checked,
+        duration: duration,
+        deadlineDate: document.getElementById("taskDeadlineDate").value || null,
+        deadlineTime: document.getElementById("taskDeadlineTime").value || null
+      });
+
+      e.target.reset();
+      document.getElementById("taskDuration").value = 25;
+    });
+
+    document.getElementById("matrix").addEventListener("click", function(e){
+      var btn = e.target.closest("[data-action]");
+      if(!btn) return;
+      var action = btn.dataset.action;
+      var id = btn.dataset.id;
+      if(action === "focus") startFocusSession(id);
+      else if(action === "done") markDone(id);
+      else if(action === "toggle-history") toggleHistory(id);
+      else if(action === "open-note") openNoteForm(id);
+      else if(action === "save-note"){
+        var textarea = document.querySelector("[data-note-input='" + id + "']");
+        saveNote(id, textarea ? textarea.value : "");
+      }
+    });
+
+    document.getElementById("toggleDone").addEventListener("click", function(){
+      var list = document.getElementById("doneList");
+      list.hidden = !list.hidden;
+    });
+
+    document.getElementById("focusClose").addEventListener("click", closeFocusOverlay);
+    document.getElementById("focusPauseResume").addEventListener("click", toggleFocusPauseResume);
+    document.getElementById("focusReset").addEventListener("click", resetFocusPhase);
+    document.getElementById("focusDone").addEventListener("click", finishFocusSessionAsDone);
+
+    document.getElementById("focusBlockBtn").addEventListener("click", function(){
+      focusEl.blockForm.hidden = false;
+      document.getElementById("focusBlockNote").focus();
+    });
+    document.getElementById("focusBlockCancel").addEventListener("click", function(){
+      focusEl.blockForm.hidden = true;
+      document.getElementById("focusBlockNote").value = "";
+    });
+    document.getElementById("focusBlockConfirm").addEventListener("click", function(){
+      var note = document.getElementById("focusBlockNote").value;
+      blockCurrentTask(note);
+    });
+  });
+})();
+</script>
+</body>
+</html>
